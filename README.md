@@ -5,3 +5,4 @@ libngspice-emscripten-prebuilt
 - https://github.com/fiumad/dschem-sky130-models/blob/e4ed65ae46d971d222fc0c02bf6ab6cdb0d17221/ngspice/47.3/build_ngspice_wasm.sh
 - [sifferman/ngspice_example](https://github.com/sifferman/ngspice_example)
 - [pyodide-recipes/packages/libngspice/patches at main · pyodide/pyodide-recipes](https://github.com/pyodide/pyodide-recipes/tree/main/packages/libngspice/patches)
+- [waffle-eda/scripts/build-ngspice-wasm.sh at main · YutingXu/waffle-eda](https://github.com/YutingXu/waffle-eda/blob/main/scripts/build-ngspice-wasm.sh)
