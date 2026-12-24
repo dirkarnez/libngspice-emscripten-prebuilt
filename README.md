@@ -6,3 +6,6 @@ libngspice-emscripten-prebuilt
 - [sifferman/ngspice_example](https://github.com/sifferman/ngspice_example)
 - [pyodide-recipes/packages/libngspice/patches at main · pyodide/pyodide-recipes](https://github.com/pyodide/pyodide-recipes/tree/main/packages/libngspice/patches)
 - [waffle-eda/scripts/build-ngspice-wasm.sh at main · YutingXu/waffle-eda](https://github.com/YutingXu/waffle-eda/blob/main/scripts/build-ngspice-wasm.sh)
+- https://github.com/davidmonterocrespo24/velxio/tree/master/frontend/public/wasm/ngspice-interactive
+- https://github.com/ejkreboot/ngspice-xspice-wasm
+- https://github.com/z-wasm/ngspice-wasm
