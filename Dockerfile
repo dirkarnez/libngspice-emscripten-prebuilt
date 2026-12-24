@@ -27,6 +27,11 @@ RUN apt-get -y --no-install-recommends --allow-unauthenticated install \
 
 WORKDIR /opt
 
+RUN git clone --depth 1 https://github.com/emscripten-core/emsdk.git
+RUN cd emsdk && ./emsdk install latest && ./emsdk activate latest
+
+
+WORKDIR /opt
 
 RUN git clone --depth 1 git://git.code.sf.net/p/ngspice/ngspice && \
     cd ngspice && \
@@ -47,23 +52,22 @@ RUN git clone --depth 1 git://git.code.sf.net/p/ngspice/ngspice && \
     --enable-osdi=no \
     --enable-pss \
     CFLAGS="-O2" && \
-    emmake make -j"$(nproc)" STATIC= libngspice_la_CFLAGS= libngspice_la_LDFLAGS=-static
+    emmake make -j"$(nproc)" STATIC= libngspice_la_CFLAGS= libngspice_la_LDFLAGS=-static && \
+    OUT="/opt/ngspice/dist" && \
+    mkdir -p "$OUT" && \
+    EXPORTS=_ngSpice_Init,_ngSpice_Command,_ngSpice_Circ,_ngGet_Vec_Info,_ngSpice_CurPlot && \
+    EXPORTS+=,_ngSpice_AllVecs,_ngSpice_AllPlots,_ngSpice_running,_malloc,_free && \
+    em++ -O2 -fexceptions "$BUILD/src/.libs/libngspice.a" -o "$OUT/ngspice.mjs" \
+    -sMODULARIZE=1 -sEXPORT_ES6=1 -sEXPORT_NAME=createNgspice \
+    -sALLOW_MEMORY_GROWTH=1 -sALLOW_TABLE_GROWTH=1 -sENVIRONMENT=web,worker,node \
+    -sEXIT_RUNTIME=0 -sEXPORTED_FUNCTIONS="$EXPORTS" \
+    -sINCOMING_MODULE_JS_API=wasmBinary,locateFile,print,printErr \
+    -sEXPORTED_RUNTIME_METHODS=FS,addFunction,UTF8ToString,stringToNewUTF8,HEAPF64,HEAPU32,HEAP32
 
-    make -j`nproc` && \
-    make install && \
-    cd .. && \
-    ls -R
-
+WORKDIR /opt/ngspice
+RUN ls -R
 
 # 3. static libngspice for wasm32. --with-ngshared makes configure add
 # -shared to every sub-library (STATIC), which libtool cannot do for
 # Emscripten; build everything static instead.
 
-
-(cd "$BUILD" &&  > configure.log 2>&1) ||
-  { tail -20 "$BUILD/configure.log" >&2; exit 1; }
-(cd "$BUILD" > make.log 2>&1) ||
-  { grep -E "error" "$BUILD/make.log" | head -20 >&2; exit 1; }
-
-RUN git clone --depth 1 https://github.com/emscripten-core/emsdk.git
-RUN cd emsdk && ./emsdk install latest && ./emsdk activate latest
