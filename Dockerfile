@@ -27,6 +27,7 @@ RUN apt-get -y --no-install-recommends --allow-unauthenticated install \
 
 WORKDIR /opt
 
+
 RUN git clone --depth 1 git://git.code.sf.net/p/ngspice/ngspice && \
     cd ngspice && \
     BUILD="build-wasm" && \
