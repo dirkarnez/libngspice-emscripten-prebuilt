@@ -32,9 +32,11 @@ WORKDIR /opt
 RUN git clone --depth 1 https://github.com/emscripten-core/emsdk.git
 RUN cd emsdk && ./emsdk install latest && ./emsdk activate latest
 
-
 WORKDIR /opt
 
+# 3. static libngspice for wasm32. --with-ngshared makes configure add
+# -shared to every sub-library (STATIC), which libtool cannot do for
+# Emscripten; build everything static instead.
 RUN git clone --depth 1 git://git.code.sf.net/p/ngspice/ngspice && \
     cd ngspice && \
     BUILD="/opt/ngspice/build-wasm" && \
@@ -70,7 +72,5 @@ RUN git clone --depth 1 git://git.code.sf.net/p/ngspice/ngspice && \
 
 CMD cd /opt/ngspice && ls -R -A
 
-# 3. static libngspice for wasm32. --with-ngshared makes configure add
-# -shared to every sub-library (STATIC), which libtool cannot do for
-# Emscripten; build everything static instead.
+
 
