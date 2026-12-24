@@ -39,6 +39,8 @@ RUN git clone --depth 1 git://git.code.sf.net/p/ngspice/ngspice && \
     mkdir -p "$BUILD" && \
     ./autogen.sh && \
     cd "$BUILD" && \
+    source "/opt/emsdk/emsdk_env.sh" && \
+    emcc --version && \
     emconfigure ../configure --host=wasm32-unknown-emscripten \
     --enable-static \
     --disable-shared \
