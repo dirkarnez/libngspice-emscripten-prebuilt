@@ -37,7 +37,7 @@ WORKDIR /opt
 
 RUN git clone --depth 1 git://git.code.sf.net/p/ngspice/ngspice && \
     cd ngspice && \
-    BUILD="build-wasm" && \
+    BUILD="/opt/ngspice/build-wasm" && \
     mkdir -p "$BUILD" && \
     ./autogen.sh && \
     cd "$BUILD" && \
@@ -61,15 +61,14 @@ RUN git clone --depth 1 git://git.code.sf.net/p/ngspice/ngspice && \
     mkdir -p "$OUT" && \
     EXPORTS=_ngSpice_Init,_ngSpice_Command,_ngSpice_Circ,_ngGet_Vec_Info,_ngSpice_CurPlot && \
     EXPORTS+=,_ngSpice_AllVecs,_ngSpice_AllPlots,_ngSpice_running,_malloc,_free && \
-    em++ -O2 -fexceptions "$BUILD/src/.libs/libngspice.a" -o "$OUT/ngspice.mjs" \
+    em++ -O2 -fexceptions "$BUILD/src/libs/libngspice.a" -o "$OUT/ngspice.mjs" \
     -sMODULARIZE=1 -sEXPORT_ES6=1 -sEXPORT_NAME=createNgspice \
     -sALLOW_MEMORY_GROWTH=1 -sALLOW_TABLE_GROWTH=1 -sENVIRONMENT=web,worker,node \
     -sEXIT_RUNTIME=0 -sEXPORTED_FUNCTIONS="$EXPORTS" \
     -sINCOMING_MODULE_JS_API=wasmBinary,locateFile,print,printErr \
     -sEXPORTED_RUNTIME_METHODS=FS,addFunction,UTF8ToString,stringToNewUTF8,HEAPF64,HEAPU32,HEAP32
 
-WORKDIR /opt/ngspice
-RUN ls -R
+CMD cd /opt/ngspice && ls -R
 
 # 3. static libngspice for wasm32. --with-ngshared makes configure add
 # -shared to every sub-library (STATIC), which libtool cannot do for
