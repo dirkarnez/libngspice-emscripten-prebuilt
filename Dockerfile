@@ -55,7 +55,7 @@ RUN git clone --depth 1 git://git.code.sf.net/p/ngspice/ngspice && \
     --disable-cider \
     --enable-osdi=no \
     --enable-pss \
-    CFLAGS="-O2" && \
+    CFLAGS="-O2 -Wno-error=implicit-function-declaration" && \
     emmake make -j"$(nproc)" STATIC= libngspice_la_CFLAGS= libngspice_la_LDFLAGS=-static && \
     OUT="/opt/ngspice/dist" && \
     mkdir -p "$OUT" && \
