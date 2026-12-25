@@ -70,7 +70,9 @@ RUN git clone --depth 1 git://git.code.sf.net/p/ngspice/ngspice && \
     -sINCOMING_MODULE_JS_API=wasmBinary,locateFile,print,printErr \
     -sEXPORTED_RUNTIME_METHODS=FS,addFunction,UTF8ToString,stringToNewUTF8,HEAPF64,HEAPU32,HEAP32
 
-CMD cd /opt/ngspice && ls -R -A
+
+# Print the UID and GID
+CMD ./build-in-docker.sh
 
 
 
