@@ -1,5 +1,5 @@
-libngspice-emscripten-prebuilt
-==============================
+[libngspice-emscripten-prebuilt](https://dirkarnez.github.io/libngspice-emscripten-prebuilt)
+============================================================================================
 
 ### Tutorials
 - https://github.com/fiumad/dschem-sky130-models/blob/e4ed65ae46d971d222fc0c02bf6ab6cdb0d17221/ngspice/47.3/build_ngspice_wasm.sh
