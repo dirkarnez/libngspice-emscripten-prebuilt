@@ -11,3 +11,4 @@
 - https://github.com/z-wasm/ngspice-wasm
 - https://github.com/easyeda/eext-simulation-with-ngspice
 - https://github.com/MBarc/circuitoon
+- https://github.com/sscs-ose/sscs-ose-code-a-chip.github.io/blob/b19245437cc2435e1bb9a007f7e02c090e7f9088/ISSCC27/submitted_notebooks/AutoMX_CIM/scripts/qualified_cim_sar.py#L8
