@@ -29,7 +29,7 @@ RUN apt-get -y --no-install-recommends --allow-unauthenticated install \
 
 WORKDIR /opt
 
-RUN git clone --depth 1 --branch ngspice-47 https://github.com/emscripten-core/emsdk.git
+RUN git clone --depth 1 https://github.com/emscripten-core/emsdk.git
 RUN cd emsdk && ./emsdk install latest && ./emsdk activate latest
 
 WORKDIR /opt
@@ -37,7 +37,7 @@ WORKDIR /opt
 # 3. static libngspice for wasm32. --with-ngshared makes configure add
 # -shared to every sub-library (STATIC), which libtool cannot do for
 # Emscripten; build everything static instead.
-RUN git clone --depth 1 git://git.code.sf.net/p/ngspice/ngspice && \
+RUN git clone --branch ngspice-47 --depth 1 git://git.code.sf.net/p/ngspice/ngspice && \
     cd ngspice && \
     BUILD="/opt/ngspice/build-wasm" && \
     mkdir -p "$BUILD" && \
