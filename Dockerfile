@@ -37,7 +37,8 @@ WORKDIR /opt
 # 3. static libngspice for wasm32. --with-ngshared makes configure add
 # -shared to every sub-library (STATIC), which libtool cannot do for
 # Emscripten; build everything static instead.
-RUN git clone --branch ngspice-47 --depth 1 git://git.code.sf.net/p/ngspice/ngspice && \
+#  --branch ngspice-47
+RUN git clone --depth 1 git://git.code.sf.net/p/ngspice/ngspice && \
     cd ngspice && \
     BUILD="/opt/ngspice/build-wasm" && \
     mkdir -p "$BUILD" && \
