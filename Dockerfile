@@ -62,7 +62,7 @@ RUN git clone --depth 1 git://git.code.sf.net/p/ngspice/ngspice && \
     OUT="/opt/ngspice/dist" && \
     mkdir -p "$OUT" && \
     EXPORTS=_ngSpice_Init,_ngSpice_Init_Sync,_ngSpice_Command,_ngSpice_Circ,_ngGet_Vec_Info,_ngSpice_CurPlot && \
-    EXPORTS+=,_ngSpice_AllVecs,_ngSpice_AllPlots,_ngSpice_running,_malloc,_free && \
+    EXPORTS+=,_ngSpice_AllVecs,_ngSpice_AllPlots,_ngSpice_running,_ngSpice_SetBkpt,_malloc,_free && \
     em++ -O2 -fexceptions "$BUILD/src/.libs/libngspice.a" -o "$OUT/ngspice.mjs" \
        -sMODULARIZE=1 -sEXPORT_ES6=1 -sEXPORT_NAME=createNgspice \
        -sALLOW_MEMORY_GROWTH=1 -sALLOW_TABLE_GROWTH=1 -sENVIRONMENT=web,worker,node \
