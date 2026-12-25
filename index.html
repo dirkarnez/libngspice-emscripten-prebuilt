@@ -80,7 +80,7 @@
                     vecMap[rawName] = i;
                     // Also store stripped name (e.g. 'v(clk)' -> 'clk') for compatibility
                     if (rawName.startsWith('v(') && rawName.endsWith(')')) {
-                    vecMap[rawName.slice(2, -1)] = i;
+                        vecMap[rawName.slice(2, -1)] = i;
                     }
                 }
                 return 0;
@@ -103,59 +103,59 @@
                 return 0;
             }, 'iidiii');
 
-  // Stream timesteps from SPICE -> JS SAR logic
-    const sendData = ngspice.addFunction((vecValuesAllPtr, count, id, userData) => {
-      const vecsaPtr = ngspice.HEAP32[(vecValuesAllPtr + 8) >> 2];
+            // Stream timesteps from SPICE -> JS SAR logic
+            const sendData = ngspice.addFunction((vecValuesAllPtr, count, id, userData) => {
+                const vecsaPtr = ngspice.HEAP32[(vecValuesAllPtr + 8) >> 2];
 
-      const getVal = (name) => {
-        const idx = vecMap[name];
-        if (idx === undefined) return 0;
-        const vecValPtr = ngspice.HEAP32[(vecsaPtr >> 2) + idx];
-        return ngspice.HEAPF64[(vecValPtr + 8) >> 3];
-      };
+                const getVal = (name) => {
+                    const idx = vecMap[name];
+                    if (idx === undefined) return 0;
+                    const vecValPtr = ngspice.HEAP32[(vecsaPtr >> 2) + idx];
+                    return ngspice.HEAPF64[(vecValPtr + 8) >> 3];
+                };
 
-      const time = getVal('time');
-      const smp = getVal('smp');
-      const clk = getVal('clk');
-      const compOut = getVal('comp');
-      const shActual = getVal('sh');
+                const time = getVal('time');
+                const smp = getVal('smp');
+                const clk = getVal('clk');
+                const compOut = getVal('comp');
+                const shActual = getVal('sh');
 
-      // Falling edge of Sample clock -> Start conversion
-      if (prevSmp >= 1.65 && smp < 1.65) {
-        converting = true;
-        bitIndex = N_BITS - 1;
-        sarRegister = 0;
-        trialCode = 1 << bitIndex;
-        currentDacVoltage = (trialCode / (1 << N_BITS)) * VREF;
-      }
+                // Falling edge of Sample clock -> Start conversion
+                if (prevSmp >= 1.65 && smp < 1.65) {
+                    converting = true;
+                    bitIndex = N_BITS - 1;
+                    sarRegister = 0;
+                    trialCode = 1 << bitIndex;
+                    currentDacVoltage = (trialCode / (1 << N_BITS)) * VREF;
+                }
 
-      // Rising edge of SAR clock -> Latch comparator & step binary search
-      if (converting && prevClk < 1.65 && clk >= 1.65) {
-        if (compOut >= 1.65) {
-          sarRegister |= (1 << bitIndex);
-        }
+                // Rising edge of SAR clock -> Latch comparator & step binary search
+                if (converting && prevClk < 1.65 && clk >= 1.65) {
+                    if (compOut >= 1.65) {
+                        sarRegister |= (1 << bitIndex);
+                    }
 
-        bitIndex--;
+                    bitIndex--;
 
-        if (bitIndex >= 0) {
-          trialCode = sarRegister | (1 << bitIndex);
-          currentDacVoltage = (trialCode / (1 << N_BITS)) * VREF;
-        } else {
-          converting = false;
-          const quantizedV = (sarRegister / (1 << N_BITS)) * VREF;
-          console.log(
-            `[t=${(time * 1e6).toFixed(2)}us] Actual S&H: ${shActual.toFixed(3)}V | ` +
-            `SAR Code: 0b${sarRegister.toString(2).padStart(N_BITS, '0')} (${sarRegister}) | ` +
-            `Quantized: ${quantizedV.toFixed(3)}V`
-          );
-        }
-      }
+                    if (bitIndex >= 0) {
+                        trialCode = sarRegister | (1 << bitIndex);
+                        currentDacVoltage = (trialCode / (1 << N_BITS)) * VREF;
+                    } else {
+                        converting = false;
+                        const quantizedV = (sarRegister / (1 << N_BITS)) * VREF;
+                        console.log(
+                            `[t=${(time * 1e6).toFixed(2)}us] Actual S&H: ${shActual.toFixed(3)}V | ` +
+                            `SAR Code: 0b${sarRegister.toString(2).padStart(N_BITS, '0')} (${sarRegister}) | ` +
+                            `Quantized: ${quantizedV.toFixed(3)}V`
+                        );
+                    }
+                }
 
-      prevSmp = smp;
-      prevClk = clk;
-      return 0;
-    }, 'iiiii');
-            
+                prevSmp = smp;
+                prevClk = clk;
+                return 0;
+            }, 'iiiii');
+
             // 5. Initialize Ngspice with Sync callbacks
             ngspice._ngSpice_Init(
                 sendChar,
@@ -204,10 +204,12 @@
 
             ngspice.HEAP32[(ptrArray >> 2) + lines.length] = 0; // NULL terminator
 
-            ngspice._ngSpice_Circ(ptrArray);
+  
+            if (ngspice._ngSpice_Circ(ptrArray) !== 0) {
+                console.error("ERROR: failed to send testbench netlist");
+            }
 
             linePtrs.forEach((p) => ngspice._free(p));
-
             ngspice._free(ptrArray);
 
             function sendSpiceCommand(ngspice, cmd) {
@@ -216,194 +218,26 @@
                 ngspice._free(ptr);
             }
 
+
+            // Non-blocking poll loop (replaces std::this_thread::sleep_for)
+            const pollInterval = setInterval(() => {
+                if (!ngspice._ngSpice_running()) {
+                    clearInterval(pollInterval);
+                    console.log("!!!!!!!Simulation finished.");
+                }
+            }, 10);
+
+
             sendSpiceCommand(ngspice, 'run');
+
         }
 
         await runStreamingSarAdc();
 
-    </script>
-    <!--     
-    <script>
-        debugger;
-
-
-        // Helper: Allocate a C-string on the WASM heap (Remember to free or reuse)
-        const allocStr = (str) => {
-            debugger;
-            // const len = ngspice.lengthBytesUTF8(str) + 1;
-            // const ptr = ngspice._malloc(len);
-            // ngspice.stringToUTF8(str, ptr, len);
-            // return ptr;
-        };
-
-        // ---------------------------------------------------------
-        // 2. Define C Callbacks in JS
-        // ---------------------------------------------------------
-
-        // int cb_SendChar(char* msg, int id, void* ud)
-        const cb_SendChar = ngspice.addFunction((msgPtr, id, ud) => {
-            const msg = ngspice.UTF8ToString(msgPtr);
-            console.log(msg);
-            return 0;
-        }, 'iiii');
-
-        // int cb_ControlledExit(int status, NG_BOOL immed, NG_BOOL quit, int id, void* ud)
-        const cb_ControlledExit = ngspice.addFunction((status, immed, quit, id, ud) => {
-            console.error(`[ngspice exit] status=${status}`);
-            return 0;
-        }, 'iiiiii');
-
-        // int cb_BgRunning(NG_BOOL running, int id, void* ud)
-        const cb_BgRunning = ngspice.addFunction((running, id, ud) => {
-            return 0;
-        }, 'iiii');
-
-        // int cb_GetVSRCData(double* value, double time, char* nodeName, int id, void* ud)
-        const cb_GetVSRCData = ngspice.addFunction((valuePtr, time, nodeNamePtr, id, ud) => {
-            const nm = ngspice.UTF8ToString(nodeNamePtr);
-            let val = 0.0;
-
-            if (nm === "vclk_digital") {
-                const phase = time % 1e-9;
-                val = (phase < 0.5e-9) ? 0.0 : 1.8;
-            } else if (nm === "vd_digital") {
-                val = (time < 5e-9) ? 0.0 : 1.8;
-            }
-
-            // Write double (float64) directly to the WASM pointer
-            ngspice.HEAPF64[valuePtr >> 3] = val;
-            return 0;
-        }, 'iidiii');
-
-        // int cb_SendData(pvecvaluesall allvals, int count, int id, void* ud)
-        // Note: Struct offsets assume standard 32-bit WASM pointers (4 bytes)
-        const cb_SendData = ngspice.addFunction((allvalsPtr, count, id, ud) => {
-            // struct vecvaluesall { int veccount; int vecindex; vecvalues** vecsa; }
-            const veccount = ngspice.HEAP32[allvalsPtr >> 2];
-            const vecsaPtr = ngspice.HEAP32[(allvalsPtr + 8) >> 2];
-
-            let time = NaN, clk = NaN, d = NaN, q = NaN;
-
-            for (let i = 0; i < veccount; i++) {
-                // Dereference vecsa[i]
-                const vecvalPtr = ngspice.HEAP32[(vecsaPtr >> 2) + i];
-                
-                // struct vecvalues { char* name; double creal; double cimag; bool is_scale; bool is_complex; }
-                // Note: In 32-bit WASM, 'double' is 8-byte aligned, so there is 4 bytes of padding after 'char* name'
-                const namePtr = ngspice.HEAP32[vecvalPtr >> 2];
-                const creal = ngspice.HEAPF64[(vecvalPtr + 8) >> 3];
-                const name = ngspice.UTF8ToString(namePtr);
-
-                if (name === "time") time = creal;
-                else if (name === "clk") clk = creal;
-                else if (name === "d") d = creal;
-                else if (name === "q") q = creal;
-            }
-
-            console.log(`time=${time} clk=${clk} d=${d} q=${q}`);
-            return 0;
-        }, 'iiiii');
-
-        // int cb_SendInitData(pvecinfoall, int, void*)
-        const cb_SendInitData = ngspice.addFunction((vecinfoallPtr, id, ud) => {
-            return 0;
-        }, 'iiii');
-
-        // ---------------------------------------------------------
-        // 3. Initialize Ngspice & Sync
-        // ---------------------------------------------------------
-        ngspice._ngSpice_Init(
-            cb_SendChar,
-            0, // SendStat (nullptr)
-            cb_ControlledExit,
-            cb_SendData,
-            cb_SendInitData,
-            cb_BgRunning,
-            0  // userData (nullptr)
-        );
-
-        const uniqIdPtr = ngspice._malloc(4);
-        ngspice.HEAP32[uniqIdPtr >> 2] = 0;
-
-        ngspice._ngSpice_Init_Sync(
-            cb_GetVSRCData,
-            0, // current-source callback
-            0, // sync callback
-            uniqIdPtr,
-            0  // userData
-        );
-
-        // ---------------------------------------------------------
-        // 4. Load PDK Files into Emscripten Virtual File System
-        // ---------------------------------------------------------
-        // Because WASM runs in a sandbox, $PDK_ROOT does not exist automatically.
-        // You must fetch your PDK files and write them into ngspice.FS:
-        /*
-        ngspice.FS.mkdirTree('/pdk/sky130A/libs.tech/combined');
-        const libText = await (await fetch('./path/to/sky130.lib.spice')).text();
-        ngspice.FS.writeFile('/pdk/sky130A/libs.tech/combined/sky130.lib.spice', libText);
-
-        const cellText = await (await fetch('./path/to/sky130_fd_sc_hd__dfxtp_1.spice')).text();
-        ngspice.FS.writeFile('/sky130_fd_sc_hd__dfxtp_1.spice', cellText);
-        */
-
-        // ---------------------------------------------------------
-        // 5. Build & Send the Netlist (char**)
-        // ---------------------------------------------------------
-        const tb = [
-            '.lib "/pdk/sky130A/libs.tech/combined/sky130.lib.spice" tt',
-            '',
-            '.include "sky130_fd_sc_hd__dfxtp_1.spice"',
-            'X1 CLK D VGND VNB VPB VPWR Q sky130_fd_sc_hd__dfxtp_1',
-            '',
-            'VVGND VGND 0 0',
-            'VVNB  VNB  0 0',
-            'VVPB  VPB  0 1.8',
-            'VVPWR VPWR 0 1.8',
-            '',
-            'VCLK_DIGITAL CLK_DIGITAL 0 DC 0 EXTERNAL',
-            'VD_DIGITAL   D_DIGITAL   0 DC 0 EXTERNAL',
-            '',
-            '.model dac_model dac_bridge(out_low=0 out_high=1.8 t_rise=2e-11 t_fall=2e-11)',
-            'a_dac_bridge1 [CLK_DIGITAL] [CLK] dac_model',
-            'a_dac_bridge2 [D_DIGITAL]   [D]   dac_model',
-            '',
-            '.end'
-        ];
-
-        // Allocate array of char* pointers (+1 for NULL terminator)
-        const linePtrs = tb.map(line => allocStr(line));
-        const argvPtr = ngspice._malloc((linePtrs.length + 1) * 4);
         
-        linePtrs.forEach((ptr, idx) => {
-            ngspice.HEAP32[(argvPtr >> 2) + idx] = ptr;
-        });
 
-        ngspice.HEAP32[(argvPtr >> 2) + linePtrs.length] = 0; // NULL terminator
+    </script>
 
-        if (ngspice._ngSpice_Circ(argvPtr) !== 0) {
-            console.error("ERROR: failed to send testbench netlist");
-        }
-
-        // Free netlist memory
-        linePtrs.forEach(ptr => ngspice._free(ptr));
-        ngspice._free(argvPtr);
-
-        // ---------------------------------------------------------
-        // 6. Run Simulation & Poll
-        // ---------------------------------------------------------
-        const cmdPtr = allocStr("tran 1n 20n");
-        ngspice._ngSpice_Command(cmdPtr);
-        ngspice._free(cmdPtr);
-
-        // Non-blocking poll loop (replaces std::this_thread::sleep_for)
-        const pollInterval = setInterval(() => {
-            if (!ngspice._ngSpice_running()) {
-                clearInterval(pollInterval);
-                console.log("Simulation finished.");
-            }
-        }, 10);
-    </script> -->
 </body>
 
 </html>
