@@ -72,7 +72,7 @@ RUN git clone --depth 1 git://git.code.sf.net/p/ngspice/ngspice && \
     -sEXPORTED_RUNTIME_METHODS=FS,addFunction,UTF8ToString,stringToNewUTF8,HEAPF64,HEAPU32,HEAP32
 
 
-CMD ./build-in-docker.sh
+CMD mkdir -p /dist && cp -r /opt/ngspice/dist/* /dist/
 
 
 
