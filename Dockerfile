@@ -29,7 +29,7 @@ RUN apt-get -y --no-install-recommends --allow-unauthenticated install \
 
 WORKDIR /opt
 
-RUN git clone --depth 1 https://github.com/emscripten-core/emsdk.git
+RUN git clone --depth 1 --branch ngspice-47 https://github.com/emscripten-core/emsdk.git
 RUN cd emsdk && ./emsdk install latest && ./emsdk activate latest
 
 WORKDIR /opt
