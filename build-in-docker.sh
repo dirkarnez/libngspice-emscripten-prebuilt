@@ -14,3 +14,4 @@ if [[ "$ARCH" == "aarch64" || "$ARCH" == "arm64" ]]; then
     echo "Running on 64-bit ARM"
 fi
     
+cp /opt/ngspice/dist/* /dist
