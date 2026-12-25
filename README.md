@@ -9,3 +9,4 @@
 - https://github.com/davidmonterocrespo24/velxio/tree/master/frontend/public/wasm/ngspice-interactive
 - https://github.com/ejkreboot/ngspice-xspice-wasm
 - https://github.com/z-wasm/ngspice-wasm
+- https://github.com/easyeda/eext-simulation-with-ngspice
